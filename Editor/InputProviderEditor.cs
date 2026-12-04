@@ -1,7 +1,9 @@
 using CoreEngine;
 using UnityEngine;
 using System.Linq;
+#if CORE_UGUI
 using UnityEngine.EventSystems;
+#endif
 using UnityEngine.InputSystem;
 using UnityEditor;
 
@@ -23,6 +25,7 @@ public class InputProviderEditor : Editor
     {
         base.OnInspectorGUI();
 
+        #if CORE_UGUI
         if (EditorApplication.isPlaying)
         {
             if (!EventSystem.current)
@@ -30,6 +33,7 @@ public class InputProviderEditor : Editor
                 EditorGUILayout.HelpBox("The interface event system is not setup correctly", MessageType.Warning);
             }
         }
+#endif
 
         PopUp();
         if(Target.actionMapName == string.Empty)

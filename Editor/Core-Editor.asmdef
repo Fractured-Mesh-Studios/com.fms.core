@@ -3,7 +3,8 @@
     "rootNamespace": "CoreEditor",
     "references": [
         "GUID:475e95e8b96544e419aba5c38370c929",
-        "GUID:75469ad4d38634e559750d17036d5f7c"
+        "GUID:75469ad4d38634e559750d17036d5f7c",
+        "GUID:2bafac87e7f4b9b418d9448d219b01ab"
     ],
     "includePlatforms": [
         "Editor"
@@ -14,6 +15,12 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "",
+            "define": "CORE_UGUI"
+        }
+    ],
     "noEngineReferences": false
 }

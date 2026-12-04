@@ -1,7 +1,9 @@
 using System;
 using System.Reflection;
 using UnityEngine;
+#if CORE_UGUI
 using UnityEngine.EventSystems;
+#endif
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
@@ -28,7 +30,11 @@ namespace CoreEngine
 
         private InputActionMap m_map;
         private InputActionRebindingExtensions.RebindingOperation m_operation;
-        private bool m_overInterface;
+        private bool m_overInterface = false;
+#if CORE_UITOOLKIT
+        private UnityEngine.UIElements.UIDocument[] m_documents;
+        private float m_nextDocumentRefresh;
+#endif
         private InputValue m_inputValue;
 
         private void OnEnable()
@@ -79,27 +85,72 @@ namespace CoreEngine
         #region Update
         private void Update()
         {
-            if(updateMethod == UpdateMethod.Update && EventSystem.current)
+            if(updateMethod == UpdateMethod.Update)
             {
-                m_overInterface = EventSystem.current.IsPointerOverGameObject();
+                UpdateOverInterface();
             }
         }
 
         private void FixedUpdate()
         {
-            if (updateMethod == UpdateMethod.FixedUpdate && EventSystem.current)
+            if (updateMethod == UpdateMethod.FixedUpdate)
             {
-                m_overInterface = EventSystem.current.IsPointerOverGameObject();
+                UpdateOverInterface();
             }
         }
 
         private void LateUpdate()
         {
-            if (updateMethod == UpdateMethod.LateUpdate && EventSystem.current)
+            if (updateMethod == UpdateMethod.LateUpdate)
             {
-                m_overInterface = EventSystem.current.IsPointerOverGameObject();
+                UpdateOverInterface();
             }
         }
+
+        private void UpdateOverInterface()
+        {
+#if CORE_UGUI
+            if (EventSystem.current)
+            {
+                m_overInterface = EventSystem.current.IsPointerOverGameObject();
+                return;
+            }
+#endif
+#if CORE_UITOOLKIT
+            m_overInterface = IsPointerOverDocument();
+#endif
+        }
+
+#if CORE_UITOOLKIT
+        private bool IsPointerOverDocument()
+        {
+            UnityEngine.InputSystem.Pointer pointer = UnityEngine.InputSystem.Pointer.current;
+            if (pointer == null) return false;
+
+            if (m_documents == null || Time.unscaledTime >= m_nextDocumentRefresh)
+            {
+                m_documents = Resources.FindObjectsOfTypeAll<UnityEngine.UIElements.UIDocument>();
+                m_nextDocumentRefresh = Time.unscaledTime + 1f;
+            }
+
+            Vector2 position = pointer.position.ReadValue();
+            position.y = Screen.height - position.y;
+
+            for (int i = 0; i < m_documents.Length; i++)
+            {
+                UnityEngine.UIElements.UIDocument document = m_documents[i];
+                if (!document || !document.isActiveAndEnabled) continue;
+
+                UnityEngine.UIElements.VisualElement root = document.rootVisualElement;
+                if (root == null || root.panel == null) continue;
+
+                Vector2 panelPosition = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(root.panel, position);
+                if (root.panel.Pick(panelPosition) != null) return true;
+            }
+
+            return false;
+        }
+#endif
         #endregion
 
         private void AddMessage(InputAction.CallbackContext context)
